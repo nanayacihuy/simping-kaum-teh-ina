@@ -6,11 +6,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 /** Penyimpanan, penggantian, dan penghapusan foto di disk "public" (storage/app/public). */
+// Trait = kumpulan method yang bisa dipakai bersama oleh beberapa controller (lewat "use").
 trait ManagesImages
 {
     /** Pesan error upload dalam Bahasa Indonesia (menggantikan "failed to upload"). */
     protected function imageMessages(string $field, string $label = 'Foto'): array
     {
+        // Batas ukuran dalam MB, angka nol di belakang koma dibuang (mis. 5.0 menjadi 5)
         $kb = upload_limit_kb();
         $mb = rtrim(rtrim(number_format($kb / 1024, 1, '.', ''), '0'), '.');
 
@@ -47,7 +49,7 @@ trait ManagesImages
      * - ada file baru  → simpan file baru, hapus file lama
      * - centang hapus  → hapus file lama, kosongkan path
      */
-    protected function applyImage(Request $request, array $data, string $field, string $column, string $directory, ?string $currentPath = null): array
+    protected function handleImageUpload(Request $request, array $data, string $field, string $column, string $directory, ?string $currentPath = null): array
     {
         if ($request->hasFile($field)) {
             $data[$column] = $this->storeImage($request, $field, $directory);

@@ -1,3 +1,4 @@
+{{-- Kelola galeri (GalleryController). --}}
 @extends('layouts.admin')
 @section('title', 'Galeri')
 
@@ -17,7 +18,7 @@
     <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         @forelse ($galleries as $gallery)
             <article class="overflow-hidden rounded-2xl border border-[#E8E4DC] bg-white">
-                <img class="aspect-[4/3] w-full object-cover" src="{{ $gallery->image_url }}" alt="{{ $gallery->alt_text ?: $gallery->title }}" loading="lazy">
+                @include('partials.gallery-media', ['item' => $gallery, 'class' => 'aspect-[4/3] w-full object-cover'])
                 <div class="p-4">
                     <p class="text-sm font-semibold">{{ $gallery->title }}</p>
                     <p class="mt-1 text-[11px] text-warmgray">{{ $gallery->is_featured ? 'Tampil di Beranda' : 'Hanya di halaman Galeri' }}</p>

@@ -1,3 +1,4 @@
+{{-- Detail pesanan, ubah status dan pembayaran. --}}
 @extends('layouts.admin')
 @section('title', 'Detail Pesanan')
 
@@ -29,7 +30,7 @@
                 </dl>
             </section>
 
-            <section class="a-card overflow-x-auto">
+            <section class="a-card w-full overflow-x-auto">
                 <h2 class="font-display text-lg font-semibold">Rincian Produk</h2>
                 <table class="a-table mt-3">
                     <thead><tr><th>Varian</th><th class="text-right">Harga</th><th class="text-right">Jumlah</th><th class="text-right">Subtotal</th></tr></thead>
@@ -76,7 +77,7 @@
                     </select>
                 </div>
                 <button class="a-btn" type="submit">Simpan Pembayaran</button>
-                <p class="text-[11px] leading-5 text-warmgray">Pesanan dihitung sebagai pendapatan hanya bila status <strong>Selesai</strong> dan pembayaran <strong>Sudah Dibayar</strong>.</p>
+                <p class="text-[11px] leading-5 text-warmgray">Pesanan dihitung sebagai pemasukan hanya bila pembayaran <strong>Sudah Dibayar</strong> dan pesanan tidak <strong>Dibatalkan</strong>.</p>
             </form>
         </aside>
     </div>

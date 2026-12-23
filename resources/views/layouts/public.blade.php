@@ -1,11 +1,12 @@
+{{-- Kerangka halaman publik: navbar, isi (@yield), footer. --}}
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="w-full overflow-x-hidden">
 <head>
     @include('partials.head')
     <title>@yield('title', 'Simping Kaum Teh Ina') — Purwakarta</title>
     <meta name="description" content="@yield('description', 'Simping Kaum Teh Ina, kuliner warisan khas Purwakarta sejak 1903, dipanggang tanpa minyak.')">
 </head>
-<body class="font-sans antialiased">
+<body class="w-full overflow-x-hidden font-sans antialiased">
 @php
     $waUrl = wa_url($site);
     $mapsUrl = config('site.maps_url');
@@ -50,7 +51,7 @@
     </div>
 </header>
 
-<main>@yield('content')</main>
+<main class="w-full overflow-x-clip">@yield('content')</main>
 
 <footer class="bg-terra px-5 pb-6 pt-14 text-cream lg:px-8">
     <div class="mx-auto grid max-w-7xl gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1.4fr_1.2fr_1fr] lg:gap-8">
@@ -111,6 +112,22 @@
             btn.setAttribute('aria-expanded', open ? 'true' : 'false');
         });
     })();
+</script>
+<script>
+// Animasi muncul saat di-scroll
+const elemen = document.querySelectorAll('.muncul-scroll');
+if ('IntersectionObserver' in window) {
+    const pengamat = new IntersectionObserver((daftar) => {
+        daftar.forEach((item) => {
+            if (!item.isIntersecting) return; // belum terlihat
+            item.target.classList.remove('opacity-0', 'translate-y-6');
+            item.target.classList.add('opacity-100', 'translate-y-0');
+            pengamat.unobserve(item.target); // cukup sekali
+        });
+    });
+    // Disembunyikan lewat JS, jadi konten tetap tampil kalau JS mati
+    elemen.forEach((el) => { el.classList.add('opacity-0', 'translate-y-6', 'transition', 'duration-700'); pengamat.observe(el); });
+}
 </script>
 </body>
 </html>

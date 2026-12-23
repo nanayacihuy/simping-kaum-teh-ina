@@ -1,3 +1,4 @@
+{{-- Dashboard. Kartu yang tampil tergantung role. --}}
 @extends('layouts.admin')
 @section('title', 'Dashboard')
 
@@ -37,7 +38,7 @@
     </div>
 
     @if ($isAdmin)
-        <section class="a-card mt-6 overflow-x-auto">
+        <section class="a-card mt-6 w-full overflow-x-auto">
             <div class="flex items-center justify-between">
                 <h2 class="font-display text-xl font-semibold">Pesanan Terbaru</h2>
                 <a class="a-link" href="{{ route('admin.orders.index') }}">Lihat semua</a>

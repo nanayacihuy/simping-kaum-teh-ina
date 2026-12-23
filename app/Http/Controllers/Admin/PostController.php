@@ -15,46 +15,54 @@ class PostController extends Controller
 {
     use ManagesImages;
 
+    /** Tampilkan daftar artikel. */
     public function index(Request $request)
     {
         $categories = Category::withCount('posts')->orderBy('name')->get();
         // Filter per kategori memakai ID (tetap valid walau nama/slug kategori diubah); ID tak dikenal = semua artikel.
-        $activeCategory = $categories->firstWhere('id', (int) $request->query('kategori'));
+        $activeCategory = $categories->firstWhere('slug', (string) $request->query('kategori'));
+
+        // Ambil artikel terbaru; jika kategori dipilih, saring dulu
+        $query = Post::with('category');
+        if ($activeCategory) {
+            $query->where('category_id', $activeCategory->id);
+        }
+        $posts = $query->latest()->get();
 
         return view('admin.posts', [
-            'posts' => Post::with('category')
-                ->when($activeCategory, fn ($q) => $q->where('category_id', $activeCategory->id))
-                ->latest()
-                ->get(),
+            'posts' => $posts,
             'categories' => $categories,
             'activeCategory' => $activeCategory,
             'totalPosts' => $categories->sum('posts_count'),
         ]);
     }
 
+    /** Simpan artikel baru. */
     public function store(Request $request)
     {
-        $data = $this->validated($request);
-        $data['slug'] = $this->uniqueSlug($data['slug'] ?? null, $data['title']);
+        $data = $this->validatePost($request);
+        $data['slug'] = $this->createUniqueSlug($data['slug'] ?? null, $data['title']);
         $data['author_id'] = $request->user()->id;
         $data['published_at'] = $data['status'] === 'published' ? now() : null;
-        $data = $this->applyImage($request, $data, 'image', 'image_path', 'articles');
+        $data = $this->handleImageUpload($request, $data, 'image', 'image_path', 'articles');
         Post::create($data);
 
         return back()->with('success', 'Artikel berhasil ditambahkan.');
     }
 
+    /** Perbarui artikel. */
     public function update(Request $request, Post $post)
     {
-        $data = $this->validated($request);
-        $data['slug'] = $this->uniqueSlug($data['slug'] ?? null, $data['title'], $post->id);
+        $data = $this->validatePost($request);
+        $data['slug'] = $this->createUniqueSlug($data['slug'] ?? null, $data['title'], $post->id);
         $data['published_at'] = $data['status'] === 'published' ? ($post->published_at ?? now()) : null;
-        $data = $this->applyImage($request, $data, 'image', 'image_path', 'articles', $post->image_path);
+        $data = $this->handleImageUpload($request, $data, 'image', 'image_path', 'articles', $post->image_path);
         $post->update($data);
 
         return back()->with('success', 'Artikel berhasil diperbarui.');
     }
 
+    /** Hapus artikel. */
     public function destroy(Post $post)
     {
         $this->deleteImage($post->image_path);
@@ -63,7 +71,8 @@ class PostController extends Controller
         return back()->with('success', 'Artikel berhasil dihapus.');
     }
 
-    private function validated(Request $request): array
+    /** Aturan validasi input form. */
+    private function validatePost(Request $request): array
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -80,13 +89,28 @@ class PostController extends Controller
         return $data;
     }
 
-    private function uniqueSlug(?string $slug, string $title, ?int $ignoreId = null): string
+    /** Slug = teks untuk URL, contoh "Simping Enak" menjadi "simping-enak". Harus unik. */
+    private function createUniqueSlug(?string $slug, string $title, ?int $ignoreId = null): string
     {
         $base = Str::slug($slug ?: $title) ?: 'artikel';
         $slug = $base;
-        $i = 2;
-        while (Post::where('slug', $slug)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) {
-            $slug = $base.'-'.$i++;
+        $number = 2;
+
+        // Selama slug sudah dipakai data lain, tambahkan angka: judul-2, judul-3, dst.
+        while (true) {
+            $query = Post::where('slug', $slug);
+
+            // Saat mengubah data, abaikan data itu sendiri
+            if ($ignoreId) {
+                $query->where('id', '!=', $ignoreId);
+            }
+
+            if (! $query->exists()) {
+                break;
+            }
+
+            $slug = $base.'-'.$number;
+            $number++;
         }
 
         return $slug;

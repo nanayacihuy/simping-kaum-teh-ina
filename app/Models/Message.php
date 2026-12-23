@@ -2,13 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasEncryptedRouteKey;
 use Illuminate\Database\Eloquent\Model;
 
+/** Tabel messages: pesan dan review pengunjung. */
 class Message extends Model
 {
+    use HasEncryptedRouteKey;
+
     public const SUBJECT_REVIEW = 'Review';
 
-    public const SUBJECTS = [self::SUBJECT_REVIEW, 'Informasi produk', 'Pemesanan', 'Kerja sama', 'Lainnya'];
+    public const SUBJECT_COOPERATION = 'Kerja sama';
+
+    /** Pilihan perihal di form Kontak. Data lama dengan perihal lain tetap tersimpan & tampil di admin. */
+    public const SUBJECTS = [self::SUBJECT_REVIEW, self::SUBJECT_COOPERATION];
 
     protected $guarded = [];
 

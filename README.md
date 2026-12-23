@@ -12,7 +12,7 @@
 
 **Simping Kaum Teh Ina** merupakan aplikasi website berbasis Laravel yang dikembangkan untuk memperkenalkan, mempromosikan, dan membantu pengelolaan usaha kuliner tradisional Simping Kaum Teh Ina yang berlokasi di Kampung Kaum, Cipaisan, Purwakarta, Jawa Barat.
 
-Website ini tidak hanya berfungsi sebagai company profile, tetapi juga sebagai katalog produk dan sistem manajemen pemesanan. Pengunjung dapat mengenal usaha, melihat produk, membaca artikel, melihat dokumentasi, menghubungi pengelola, dan melakukan pemesanan secara online.
+Website ini tidak hanya berfungsi sebagai company profile, tetapi juga sebagai katalog produk dan sistem manajemen pemesanan. Pengunjung dapat mengenal usaha, melihat produk, membaca artikel, melihat dokumentasi, serta menghubungi pengelola (review dan kerja sama) atau memesan melalui WhatsApp. Pesanan WhatsApp dicatat manual oleh Admin pada dashboard.
 
 Di sisi pengelolaan, website menyediakan dashboard dengan dua jenis akun, yaitu Admin dan Editor. Dashboard digunakan untuk mengelola konten, produk, galeri, pesan pengunjung, pemesanan, serta laporan penjualan sesuai hak akses masing-masing.
 
@@ -21,7 +21,7 @@ Di sisi pengelolaan, website menyediakan dashboard dengan dua jenis akun, yaitu 
 1. Memperkenalkan usaha Simping Kaum Teh Ina kepada masyarakat melalui media digital.
 2. Menyediakan informasi profil, sejarah, produk, dan lokasi usaha dalam satu website.
 3. Memudahkan calon pelanggan melihat pilihan produk dan informasi harga.
-4. Menyediakan fasilitas pemesanan tanpa mengharuskan pelanggan membuat akun.
+4. Menyediakan jalur pemesanan melalui WhatsApp tanpa mengharuskan pelanggan membuat akun.
 5. Membantu pengelola mencatat dan memantau pesanan online maupun offline.
 6. Memisahkan kewenangan pengelolaan website antara Admin dan Editor.
 7. Membantu pencatatan transaksi dan penyusunan laporan penjualan.
@@ -30,7 +30,7 @@ Di sisi pengelolaan, website menyediakan dashboard dengan dua jenis akun, yaitu 
 
 | Pengguna | Keterangan |
 |---|---|
-| Pengunjung | Mengakses halaman publik, melihat produk, mengirim pesan, dan melakukan pemesanan. |
+| Pengunjung | Mengakses halaman publik, melihat produk, serta mengirim review atau ajakan kerja sama. |
 | Admin | Memiliki akses pengelolaan utama, termasuk transaksi, laporan, pengaturan, profil, dan pengguna. |
 | Editor | Mengelola konten website dan melihat pesan pengunjung sesuai batas kewenangannya. |
 
@@ -124,7 +124,6 @@ Controller dibagi menjadi beberapa kelompok:
 - Controller autentikasi.
 - Controller dashboard Admin.
 - Controller pesan pengunjung.
-- Controller pemesanan online.
 - Controller media atau gambar.
 
 ## 3.4 Service Layer
@@ -225,7 +224,6 @@ simping-kaumV.6/
 │   │   │   ├── Controller.php
 │   │   │   ├── MediaController.php
 │   │   │   ├── MessageController.php
-│   │   │   ├── OnlineOrderController.php
 │   │   │   └── PageController.php
 │   │   │
 │   │   └── Middleware/
@@ -319,7 +317,7 @@ simping-kaumV.6/
 
 Halaman publik tidak mewajibkan pengunjung melakukan login.
 
-Route publik dikelola oleh PageController, MessageController, dan OnlineOrderController.
+Route publik dikelola oleh PageController dan MessageController.
 
 | Halaman | URL | Fungsi |
 |---|---|---|
@@ -334,7 +332,6 @@ Route publik dikelola oleh PageController, MessageController, dan OnlineOrderCon
 
 Fitur formulir publik:
 - Mengirim review atau pesan.
-- Melakukan pemesanan produk.
 - Melihat informasi alamat dan kontak usaha.
 - Mengakses tautan WhatsApp dan media sosial.
 
@@ -370,8 +367,8 @@ Fitur Admin:
 6. Melihat dan menghapus review atau pesan.
 7. Melihat dan mengubah profil perusahaan.
 8. Mengelola pengaturan website.
-9. Mengelola pemesanan online.
-10. Menambahkan pemesanan offline.
+9. Mengelola pemesanan online dan offline.
+10. Menambahkan pesanan offline dan pesanan online (WhatsApp) secara manual.
 11. Mengubah status transaksi.
 12. Mengubah status pembayaran.
 13. Melihat laporan penjualan.
@@ -434,101 +431,61 @@ CheckRole.php akan mengembalikan HTTP 403 jika pengguna tidak memiliki role yang
 
 Sistem pemesanan merupakan salah satu fitur inti aplikasi.
 
-Aplikasi menyediakan dua jenis sumber transaksi:
+Aplikasi menyediakan dua jenis sumber transaksi. Keduanya disimpan pada tabel yang sama (`orders` dan `order_items`) dan dibedakan oleh kolom `source`:
 
-- Online: pesanan yang dikirim pengunjung melalui formulir halaman Kontak.
-- Offline: pesanan yang dicatat langsung oleh Admin melalui dashboard.
+- Offline (`source = offline`): pembelian langsung yang dicatat Admin.
+- Online (`source = online`): pesanan pembeli yang masuk melalui WhatsApp, diinput manual oleh Admin.
+
+Pengunjung tidak lagi memesan lewat formulir website. Halaman Kontak hanya berisi formulir Review dan Kerja Sama (pilihan perihal: Review atau Kerja sama).
 
 Keduanya menggunakan OrderService agar proses penyimpanan dan perhitungan transaksi konsisten.
 
-## 7.1 Alur Pemesanan Online
-
-```
-Pengunjung membuka halaman Kontak
-              |
-              v
-Memilih produk dan jumlah
-              |
-              v
-Mengisi data pelanggan
-              |
-              v
-Mengirim formulir pesanan
-              |
-              v
-OnlineOrderController
-              |
-              v
-Validasi data pesanan
-              |
-              v
-OrderService
-              |
-              v
-Mengambil harga dari database
-              |
-              v
-Menghitung subtotal dan total
-              |
-              v
-Menyimpan orders dan order_items
-              |
-              v
-Pesanan masuk ke dashboard Admin
-```
-
-Pengunjung tidak harus memiliki akun untuk membuat pesanan.
-
-Route yang digunakan:
-
-```php
-POST /pesan-online
-```
-
-Nama route:
-
-```php
-pesanan.store
-```
-
-Controller:
-
-```
-app/Http/Controllers/OnlineOrderController.php
-```
-
-Formulir pemesanan berada di:
-
-```
-resources/views/public/partials/order-form.blade.php
-```
-
-## 7.2 Alur Pemesanan Offline
-
-Pemesanan offline digunakan untuk mencatat transaksi yang terjadi secara langsung di tempat usaha atau melalui saluran selain formulir website.
+## 7.1 Alur Pesanan Online (WhatsApp)
 
 Alur:
-1. Admin login.
-2. Admin membuka menu Pemesanan.
-3. Admin memilih Tambah Pemesanan.
-4. Admin memasukkan nama pelanggan dan informasi kontak.
-5. Admin memilih produk serta jumlah.
-6. Sistem mengambil harga produk dari database.
-7. Sistem menghitung subtotal dan total.
-8. Admin mengisi informasi status dan pembayaran sesuai transaksi.
-9. Sistem menyimpan transaksi dengan sumber `offline`.
+1. Admin login dan membuka menu Pemesanan.
+2. Admin memilih tombol **Tambah Pesanan Online**.
+3. Admin mengisi data dari percakapan WhatsApp: nama pelanggan, nomor WhatsApp, dan alamat pengiriman/pengambilan (wajib).
+4. Admin memilih produk serta jumlah.
+5. Sistem mengambil harga dari database, lalu menghitung subtotal dan total.
+6. Admin mengisi tanggal, status pesanan, status pembayaran, dan metode pembayaran.
+7. Sistem menyimpan transaksi dengan sumber `online`.
 
-Controller:
+Route:
+
+```php
+GET  /admin/pemesanan/tambah-online   (admin.orders.create.online)
+POST /admin/pemesanan/online          (admin.orders.store.online)
+```
+
+## 7.2 Alur Pesanan Offline
+
+Pesanan offline digunakan untuk mencatat pembelian langsung di tempat usaha.
+
+Alur:
+1. Admin login dan membuka menu Pemesanan.
+2. Admin memilih tombol **Tambah Pesanan Offline**.
+3. Admin mengisi data pelanggan (opsional; nama kosong menjadi "Pelanggan Offline").
+4. Admin memilih produk serta jumlah.
+5. Sistem mengambil harga produk dari database dan menghitung subtotal dan total.
+6. Admin mengisi status dan pembayaran sesuai transaksi.
+7. Sistem menyimpan transaksi dengan sumber `offline`.
+
+Route:
+
+```php
+GET  /admin/pemesanan/tambah-offline  (admin.orders.create.offline)
+POST /admin/pemesanan/offline         (admin.orders.store.offline)
+```
+
+Controller dan view (dipakai bersama oleh form online dan offline):
 
 ```
 app/Http/Controllers/Admin/OrderController.php
-```
-
-View:
-
-```
 resources/views/admin/orders/create.blade.php
 ```
+
+Pada form, Nama Pelanggan dan Nomor WhatsApp berada sejajar dalam satu baris pada layar laptop/tablet dan bertumpuk pada layar HP.
 
 ## 7.3 Struktur Transaksi
 
@@ -635,14 +592,16 @@ Periode laporan:
 
 Tidak semua transaksi otomatis dihitung sebagai pendapatan.
 
-Transaksi hanya masuk dalam perhitungan pendapatan jika memenuhi dua kondisi sekaligus:
+Pesanan yang belum dibayar tidak dihitung sebagai pemasukan. Transaksi (online maupun offline) masuk dalam perhitungan hanya jika memenuhi dua kondisi sekaligus:
 
 ```
-status = selesai
 payment_status = sudah_dibayar
+status != dibatalkan
 ```
 
-Aturan ini diterapkan melalui scope `counted()` pada model Order.
+Aturan ini diterapkan melalui scope `counted()` pada model Order dan dipakai oleh daftar Pemesanan, Dashboard, serta Laporan Penjualan.
+
+Halaman Pemesanan menampilkan Pemasukan Online, Pemasukan Offline, dan Total Pemasukan secara otomatis (mengikuti filter yang dipilih). Perubahan status pembayaran pada detail pesanan langsung memperbarui total.
 
 ## 8.2 Ekspor Excel
 
@@ -1253,7 +1212,6 @@ Perhatikan file:
 app/Services/OrderService.php
 app/Models/Order.php
 app/Models/OrderItem.php
-app/Http/Controllers/OnlineOrderController.php
 app/Http/Controllers/Admin/OrderController.php
 app/Http/Controllers/Admin/ReportController.php
 ```
@@ -1355,3 +1313,9 @@ Setiap pengembangan harus mempertahankan konsistensi data, keamanan akses, dan k
 
 **Dokumentasi Project: Simping Kaum Teh Ina**  
 **Framework: Laravel 13 | PHP 8.3 | MySQL**
+## Catatan Tambahan
+
+- Galeri menerima foto (maks. 5 MB) dan video MP4/WEBM (maks. 20 MB). Atur `upload_max_filesize=20M` dan `post_max_size=25M` di php.ini.
+- Kata sandi minimal 8 karakter, wajib ada huruf kapital, angka, dan simbol.
+- ID pada URL admin dienkripsi dengan APP_KEY.
+- Setelah update, jalankan `php artisan db:seed --class=UserSeeder` (kata sandi bawaan kini diawali huruf kapital).

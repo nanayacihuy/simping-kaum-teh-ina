@@ -1,5 +1,6 @@
+{{-- Kerangka panel: menu samping sesuai role dan isi halaman. --}}
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="w-full overflow-x-hidden">
 <head>
     @include('partials.head')
     <title>@yield('title') — Panel {{ auth()->user()->isAdmin() ? 'Admin' : 'Editor' }} Simping Kaum</title>
@@ -21,7 +22,7 @@
         .nav-link.active { background: #C84B3114; color: #C84B31; font-weight: 600; }
     </style>
 </head>
-<body class="font-sans antialiased">
+<body class="w-full overflow-x-hidden font-sans antialiased">
 @php
     $user = auth()->user();
     $unread = \App\Models\Message::where('is_read', false)->count();
@@ -42,7 +43,7 @@
         $items[] = ['Manajemen User', 'admin.users.*', route('admin.users.index'), null];
     }
 @endphp
-<div class="min-h-screen lg:flex">
+<div class="min-h-screen w-full overflow-x-clip lg:flex">
     <div id="overlay" class="fixed inset-0 z-40 hidden bg-cocoa/40 lg:hidden"></div>
 
     <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 flex w-[270px] -translate-x-full flex-col border-r border-[#E8E4DC] bg-white transition-transform duration-300 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
@@ -85,7 +86,7 @@
             </div>
         </header>
 
-        <main class="mx-auto max-w-[1500px] px-4 py-6 sm:px-7 sm:py-8 lg:px-9">
+        <main class="w-full mx-auto max-w-[1500px] px-4 py-6 sm:px-7 sm:py-8 lg:px-9">
             @include('partials.flash')
             @yield('content')
         </main>

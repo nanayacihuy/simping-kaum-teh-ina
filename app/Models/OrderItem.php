@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/** Tabel order_items: rincian produk dalam satu pesanan. */
 class OrderItem extends Model
 {
     protected $guarded = [];

@@ -1,3 +1,4 @@
+{{-- Pengaturan website (SettingController). --}}
 @extends('layouts.admin')
 @section('title', 'Pengaturan Web')
 

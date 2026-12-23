@@ -1,3 +1,4 @@
+{{-- Kelola artikel (PostController). --}}
 @extends('layouts.admin')
 @section('title', 'Artikel')
 
@@ -11,7 +12,7 @@
     <nav class="mt-6 flex flex-wrap gap-2" aria-label="Filter kategori artikel">
         <a href="{{ route('admin.posts.index') }}" class="rounded-full border px-3 py-1.5 text-xs font-semibold {{ $activeCategory ? 'border-[#E6DCCD] bg-white text-warmgray hover:text-terra' : 'border-terra bg-terra text-white' }}">Semua ({{ $totalPosts }})</a>
         @foreach ($categories as $category)
-            <a href="{{ route('admin.posts.index', ['kategori' => $category->id]) }}" class="rounded-full border px-3 py-1.5 text-xs font-semibold {{ $activeCategory?->id === $category->id ? 'border-terra bg-terra text-white' : 'border-[#E6DCCD] bg-white text-warmgray hover:text-terra' }}">{{ $category->name }} ({{ $category->posts_count }})</a>
+            <a href="{{ route('admin.posts.index', ['kategori' => $category->slug]) }}" class="rounded-full border px-3 py-1.5 text-xs font-semibold {{ $activeCategory?->id === $category->id ? 'border-terra bg-terra text-white' : 'border-[#E6DCCD] bg-white text-warmgray hover:text-terra' }}">{{ $category->name }} ({{ $category->posts_count }})</a>
         @endforeach
     </nav>
 
@@ -25,7 +26,7 @@
         </form>
     </details>
 
-    <div class="a-card mt-6 overflow-x-auto">
+    <div class="a-card mt-6 w-full overflow-x-auto">
         <table class="a-table">
             <thead><tr><th>Judul</th><th>Kategori</th><th>Status</th><th>Aksi</th></tr></thead>
             <tbody>

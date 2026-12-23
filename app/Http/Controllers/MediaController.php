@@ -14,17 +14,20 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class MediaController extends Controller
 {
-    public function show(string $path): Response
+    /** Kirim file foto ke browser. */
+    public function show(string $path): \Symfony\Component\HttpFoundation\Response
     {
         $path = ltrim(str_replace('\\', '/', $path), '/');
 
         // Cegah path traversal.
         abort_if($path === '' || str_contains($path, '..') || str_contains($path, "\0"), 404);
 
+        // Jika file tidak ada, tampilkan 404.
         $disk = Storage::disk('public');
         abort_unless($disk->exists($path), 404);
 
-        return $disk->response($path, null, [
+        // response()->file mendukung "range request" agar video bisa digeser
+        return response()->file($disk->path($path), [
             'Cache-Control' => 'public, max-age=31536000, immutable',
         ]);
     }

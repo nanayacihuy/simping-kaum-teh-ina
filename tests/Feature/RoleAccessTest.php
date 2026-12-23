@@ -111,11 +111,12 @@ class RoleAccessTest extends TestCase
         $message = Message::create(['name' => 'A', 'subject' => 'Review', 'message' => 'Enak']);
         $this->actingAs($this->editor);
 
-        foreach (['/admin/pemesanan', '/admin/pemesanan/tambah', '/admin/pemesanan/'.$order->id, '/admin/laporan-penjualan', '/admin/laporan-penjualan/excel'] as $path) {
+        foreach (['/admin/pemesanan', '/admin/pemesanan/tambah-offline', '/admin/pemesanan/tambah-online', '/admin/pemesanan/'.$order->id, '/admin/laporan-penjualan', '/admin/laporan-penjualan/excel'] as $path) {
             $this->get($path)->assertForbidden();
         }
-        $this->post('/admin/pemesanan', [])->assertForbidden();
-        $this->patch('/admin/pemesanan/'.$order->id.'/status', ['status' => 'selesai'])->assertForbidden();
+        $this->post('/admin/pemesanan/offline', [])->assertForbidden();
+        $this->post('/admin/pemesanan/online', [])->assertForbidden();
+        $this->patch('/admin/pemesanan/'.$order->getRouteKey().'/status', ['status' => 'selesai'])->assertForbidden();
         $this->delete('/admin/review/'.$message->id)->assertForbidden();
         $this->assertDatabaseHas('messages', ['id' => $message->id]);
     }
@@ -166,12 +167,12 @@ class RoleAccessTest extends TestCase
         $m2 = Message::create(['name' => 'Sari', 'subject' => 'Review', 'message' => 'Gurih']);
 
         $this->actingAs($this->editor)->get('/admin/review')->assertOk()->assertSee('Budi')->assertSee('Review')->assertDontSee('Pesan Pengunjung');
-        $this->patch('/admin/review/'.$m1->id.'/dibaca')->assertSessionHas('success');
+        $this->patch('/admin/review/'.$m1->getRouteKey().'/dibaca')->assertSessionHas('success');
         $this->assertTrue($m1->fresh()->is_read);
         $this->get('/admin/review')->assertDontSee('onsubmit="return confirm(\'Hapus review', false);
 
         $this->actingAs($this->admin)->get('/admin/review')->assertOk()->assertSee('Hapus');
-        $this->patch('/admin/review/'.$m2->id.'/dibaca')->assertSessionHas('success');
+        $this->patch('/admin/review/'.$m2->getRouteKey().'/dibaca')->assertSessionHas('success');
         $this->delete('/admin/review/'.$m2->id)->assertSessionHas('success');
         $this->assertDatabaseMissing('messages', ['id' => $m2->id]);
     }
@@ -377,10 +378,11 @@ class RoleAccessTest extends TestCase
         $product = Product::first();
         $product->update(['price' => 10000, 'is_active' => true]);
 
-        $this->actingAs($this->admin)->get('/admin/pemesanan')->assertOk();
-        $this->get('/admin/pemesanan/tambah')->assertOk();
+        $this->actingAs($this->admin)->get('/admin/pemesanan')->assertOk()->assertSee('Tambah Pesanan Offline')->assertSee('Tambah Pesanan Online');
+        $this->get('/admin/pemesanan/tambah-offline')->assertOk()->assertSee('Tambah Pesanan Offline');
+        $this->get('/admin/pemesanan/tambah-online')->assertOk()->assertSee('Tambah Pesanan Online');
 
-        $this->post('/admin/pemesanan', [
+        $this->post('/admin/pemesanan/offline', [
             'customer_name' => 'Pembeli Offline', 'ordered_at' => now()->format('Y-m-d'), 'status' => 'selesai',
             'payment_status' => 'sudah_dibayar', 'payment_method' => 'tunai',
             'items' => [['product_id' => $product->id, 'quantity' => 3]],
@@ -389,25 +391,95 @@ class RoleAccessTest extends TestCase
         $this->assertEquals(30000, (float) $order->total);
 
         $this->get('/admin/pemesanan/'.$order->id)->assertOk()->assertSee('Pembeli Offline');
-        $this->patch('/admin/pemesanan/'.$order->id.'/status', ['status' => 'dibatalkan'])->assertSessionHas('success');
-        $this->patch('/admin/pemesanan/'.$order->id.'/pembayaran', ['payment_status' => 'belum_dibayar'])->assertSessionHas('success');
-        $this->patch('/admin/pemesanan/'.$order->id.'/status', ['status' => 'selesai']);
+        $this->patch('/admin/pemesanan/'.$order->getRouteKey().'/status', ['status' => 'dibatalkan'])->assertSessionHas('success');
+        $this->patch('/admin/pemesanan/'.$order->getRouteKey().'/pembayaran', ['payment_status' => 'belum_dibayar'])->assertSessionHas('success');
+        $this->patch('/admin/pemesanan/'.$order->getRouteKey().'/status', ['status' => 'selesai']);
 
         $this->get('/admin/laporan-penjualan')->assertOk();
         $this->get('/admin/laporan-penjualan/excel')->assertOk()->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+
+    // ---------------------------------------------------------------- Pesanan online/offline & pemasukan
+
+    public function test_pesanan_online_diinput_admin_dan_pemasukan_hanya_dari_yang_dibayar(): void
+    {
+        $product = Product::first();
+        $product->update(['price' => 10000, 'is_active' => true]);
+        $this->actingAs($this->admin);
+
+        $base = ['ordered_at' => now()->format('Y-m-d'), 'items' => [['product_id' => $product->id, 'quantity' => 2]]];
+
+        // Online wajib: nama, nomor WhatsApp, alamat
+        $this->post('/admin/pemesanan/online', $base + ['status' => 'baru', 'payment_status' => 'belum_dibayar'])
+            ->assertSessionHasErrors(['customer_name', 'customer_phone', 'address']);
+        $this->assertSame(0, Order::count());
+
+        $online = $base + ['customer_name' => 'Ibu WA', 'customer_phone' => '081234567890', 'address' => 'Jl. Kaum 1'];
+
+        // Online belum dibayar -> tersimpan sebagai online tetapi belum jadi pemasukan
+        $this->post('/admin/pemesanan/online', $online + ['status' => 'dikonfirmasi', 'payment_status' => 'belum_dibayar'])->assertSessionHasNoErrors();
+        // Online sudah dibayar (Rp 20.000), meski belum selesai
+        $this->post('/admin/pemesanan/online', $online + ['status' => 'diproses', 'payment_status' => 'sudah_dibayar', 'payment_method' => 'transfer'])->assertSessionHasNoErrors();
+        // Online sudah dibayar lalu dibatalkan -> tidak dihitung
+        $this->post('/admin/pemesanan/online', $online + ['status' => 'dibatalkan', 'payment_status' => 'sudah_dibayar', 'payment_method' => 'qris'])->assertSessionHasNoErrors();
+        // Offline sudah dibayar (Rp 20.000) & offline belum dibayar
+        $this->post('/admin/pemesanan/offline', $base + ['status' => 'selesai', 'payment_status' => 'sudah_dibayar', 'payment_method' => 'tunai'])->assertSessionHasNoErrors();
+        $this->post('/admin/pemesanan/offline', $base + ['status' => 'baru', 'payment_status' => 'belum_dibayar'])->assertSessionHasNoErrors();
+
+        $this->assertSame(3, Order::where('source', 'online')->count());
+        $this->assertSame(2, Order::where('source', 'offline')->count());
+        $this->assertSame('Pelanggan Offline', Order::where('source', 'offline')->first()->customer_name);
+        $this->assertSame($this->admin->id, Order::where('source', 'online')->first()->created_by);
+        $this->assertEquals(20000, (float) Order::counted()->where('source', 'online')->sum('total'));
+        $this->assertEquals(20000, (float) Order::counted()->where('source', 'offline')->sum('total'));
+
+        $this->get('/admin/pemesanan')->assertOk()
+            ->assertSee('Pemasukan Online')->assertSee('Pemasukan Offline')->assertSee('Total Pemasukan')
+            ->assertViewHas('income', fn ($i) => $i['online'] == 20000 && $i['offline'] == 20000 && $i['total'] == 40000 && $i['pending_count'] === 2);
+
+        // Filter sumber ikut menghitung ulang
+        $this->get('/admin/pemesanan?source=online')->assertViewHas('income', fn ($i) => $i['online'] == 20000 && $i['offline'] == 0 && $i['total'] == 20000);
+
+        // Mengubah pembayaran dari admin langsung memengaruhi pemasukan
+        $unpaid = Order::where('source', 'online')->where('payment_status', 'belum_dibayar')->firstOrFail();
+        $this->patch('/admin/pemesanan/'.$unpaid->getRouteKey().'/pembayaran', ['payment_status' => 'sudah_dibayar', 'payment_method' => 'transfer'])->assertSessionHas('success');
+        $this->get('/admin/pemesanan')->assertViewHas('income', fn ($i) => $i['online'] == 40000 && $i['total'] == 60000);
+
+        // Laporan memakai aturan yang sama
+        $this->get('/admin/laporan-penjualan')->assertOk()->assertViewHas('summary', fn ($s) => $s['revenue'] == 60000 && $s['transactions'] === 3);
+        $this->get('/admin/laporan-penjualan/excel')->assertOk();
+    }
+
+    public function test_perihal_kontak_hanya_review_dan_kerja_sama_dan_form_pemesanan_online_publik_dihapus(): void
+    {
+        $html = $this->get('/kontak')->assertOk()->getContent();
+        $this->assertStringContainsString('value="Review"', $html);
+        $this->assertStringContainsString('value="Kerja sama"', $html);
+        foreach (['Pemesanan Online', 'Pesan Online', 'Kirim Pesanan', 'value="Penilaian"', 'value="Lainnya"'] as $gone) {
+            $this->assertStringNotContainsString($gone, $html);
+        }
+        $this->post('/pesan-online', [])->assertNotFound();
+
+        // Kirim review & kerja sama tetap berfungsi
+        $this->post('/kirim-pesan', ['name' => 'Budi', 'subject' => 'Review', 'message' => 'Enak'])->assertSessionHasNoErrors();
+        $this->post('/kirim-pesan', ['name' => 'PT Mitra', 'phone' => '0811111111', 'subject' => 'Kerja sama', 'message' => 'Ajakan kerja sama'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('messages', ['name' => 'Budi', 'subject' => 'Review']);
+        $this->assertDatabaseHas('messages', ['name' => 'PT Mitra', 'subject' => 'Kerja sama']);
+        $this->post('/kirim-pesan', ['name' => 'X', 'subject' => 'Pemesanan Online', 'message' => 'x'])->assertSessionHasErrors('subject');
+        $this->post('/kirim-pesan', ['name' => 'X', 'subject' => 'Lainnya', 'message' => 'x'])->assertSessionHasErrors('subject');
     }
 
     // ---------------------------------------------------------------- Login & publik
 
     public function test_login_kedua_role_dan_logout(): void
     {
-        $this->post('/login', ['role' => 'admin', 'login' => 'adminsimping1903', 'password' => 'adminsimping1903!!'])->assertRedirect('/admin');
+        $this->post('/login', ['role' => 'admin', 'login' => 'adminsimping1903', 'password' => 'Adminsimping1903!!'])->assertRedirect('/admin');
         $this->post('/logout')->assertRedirect('/login');
 
-        $this->post('/login', ['role' => 'editor', 'login' => 'editorsimping1903@gmail.com', 'password' => 'editorsimpingtehina1903!'])->assertRedirect('/admin');
+        $this->post('/login', ['role' => 'editor', 'login' => 'editorsimping1903@gmail.com', 'password' => 'Editorsimpingtehina1903!'])->assertRedirect('/admin');
         $this->post('/logout');
 
-        $this->post('/login', ['role' => 'editor', 'login' => 'adminsimping1903', 'password' => 'adminsimping1903!!'])->assertSessionHasErrors('credentials');
+        $this->post('/login', ['role' => 'editor', 'login' => 'adminsimping1903', 'password' => 'Adminsimping1903!!'])->assertSessionHasErrors('credentials');
     }
 
     public function test_halaman_publik_tidak_rusak(): void
@@ -421,7 +493,7 @@ class RoleAccessTest extends TestCase
     {
         $product = Product::first();
         $product->update(['price' => 5000]);
-        $this->actingAs($this->admin)->post('/admin/pemesanan', [
+        $this->actingAs($this->admin)->post('/admin/pemesanan/offline', [
             'ordered_at' => now()->format('Y-m-d'), 'status' => 'baru', 'payment_status' => 'belum_dibayar',
             'items' => [['product_id' => $product->id, 'quantity' => 1]],
         ])->assertSessionHasNoErrors();

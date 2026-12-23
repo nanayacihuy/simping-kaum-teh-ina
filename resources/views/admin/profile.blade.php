@@ -1,3 +1,4 @@
+{{-- Ubah profil perusahaan (ProfileController). --}}
 @extends('layouts.admin')
 @section('title', 'Profil Perusahaan')
 

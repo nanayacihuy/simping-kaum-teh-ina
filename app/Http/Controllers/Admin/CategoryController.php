@@ -17,24 +17,27 @@ class CategoryController extends Controller
         return redirect()->route('admin.posts.index');
     }
 
+    /** Simpan kategori baru. */
     public function store(Request $request)
     {
-        $data = $this->validated($request);
-        $data['slug'] = $this->uniqueSlug($data['name']);
+        $data = $this->validateCategory($request);
+        $data['slug'] = $this->createUniqueSlug($data['name']);
         Category::create($data);
 
         return back()->with(['success' => 'Kategori berhasil ditambahkan.', 'open_categories' => true]);
     }
 
+    /** Perbarui kategori. */
     public function update(Request $request, Category $category)
     {
-        $data = $this->validated($request, $category);
-        $data['slug'] = $this->uniqueSlug($data['name'], $category->id);
+        $data = $this->validateCategory($request, $category);
+        $data['slug'] = $this->createUniqueSlug($data['name'], $category->id);
         $category->update($data);
 
         return back()->with(['success' => 'Kategori berhasil diperbarui.', 'open_categories' => true]);
     }
 
+    /** Hapus kategori. */
     public function destroy(Category $category)
     {
         if ($category->posts()->exists()) {
@@ -45,7 +48,8 @@ class CategoryController extends Controller
         return back()->with(['success' => 'Kategori berhasil dihapus.', 'open_categories' => true]);
     }
 
-    private function validated(Request $request, ?Category $category = null): array
+    /** Aturan validasi input form. */
+    private function validateCategory(Request $request, ?Category $category = null): array
     {
         return $request->validate([
             'name' => ['required', 'string', 'max:100', Rule::unique('categories', 'name')->ignore($category?->id)],
@@ -53,13 +57,28 @@ class CategoryController extends Controller
         ]);
     }
 
-    private function uniqueSlug(string $name, ?int $ignoreId = null): string
+    /** Slug = teks untuk URL, contoh "Simping Enak" menjadi "simping-enak". Harus unik. */
+    private function createUniqueSlug(string $name, ?int $ignoreId = null): string
     {
         $base = Str::slug($name) ?: 'kategori';
         $slug = $base;
-        $i = 2;
-        while (Category::where('slug', $slug)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) {
-            $slug = $base.'-'.$i++;
+        $number = 2;
+
+        // Selama slug sudah dipakai data lain, tambahkan angka: judul-2, judul-3, dst.
+        while (true) {
+            $query = Category::where('slug', $slug);
+
+            // Saat mengubah data, abaikan data itu sendiri
+            if ($ignoreId) {
+                $query->where('id', '!=', $ignoreId);
+            }
+
+            if (! $query->exists()) {
+                break;
+            }
+
+            $slug = $base.'-'.$number;
+            $number++;
         }
 
         return $slug;

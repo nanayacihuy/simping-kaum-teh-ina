@@ -1,3 +1,4 @@
+{{-- Laporan penjualan (ReportController). --}}
 @extends('layouts.admin')
 @section('title', 'Laporan Penjualan')
 
@@ -9,7 +10,7 @@
         $maxQty = max(1, (int) ($topProducts->max('qty') ?? 0));
     @endphp
     <h1 class="font-display text-3xl font-semibold">Laporan Penjualan</h1>
-    <p class="mt-2 text-sm text-warmgray">Gabungan transaksi online dan offline. Pendapatan hanya dihitung dari pesanan berstatus <strong>Selesai</strong> dengan pembayaran <strong>Sudah Dibayar</strong>.</p>
+    <p class="mt-2 text-sm text-warmgray">Gabungan transaksi online dan offline. Pendapatan hanya dihitung dari pesanan dengan pembayaran <strong>Sudah Dibayar</strong> (pesanan dibatalkan tidak dihitung).</p>
 
     <form method="GET" action="{{ route('admin.reports.sales') }}" class="a-card mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
@@ -42,7 +43,7 @@
         <div class="a-card"><span class="text-xs font-medium text-warmgray">Pendapatan</span><p class="mt-3 text-3xl font-bold text-terra">{{ $rp($summary['revenue']) }}</p></div>
     </div>
     @if ($excluded > 0)
-        <p class="mt-3 text-[11px] text-warmgray">{{ $excluded }} pesanan pada rentang ini belum dihitung (belum selesai, belum dibayar, atau dibatalkan).</p>
+        <p class="mt-3 text-[11px] text-warmgray">{{ $excluded }} pesanan pada rentang ini belum dihitung (belum dibayar atau dibatalkan).</p>
     @endif
 
     <div class="mt-6 grid gap-6 lg:grid-cols-2">
@@ -81,7 +82,7 @@
         </section>
     </div>
 
-    <section class="a-card mt-6 overflow-x-auto">
+    <section class="a-card mt-6 w-full overflow-x-auto">
         <h2 class="font-display text-lg font-semibold">Rekap {{ $periods[$period] }}</h2>
         <table class="a-table mt-3">
             <thead><tr><th>Periode</th><th class="text-right">Transaksi</th><th class="text-right">Produk</th><th class="text-right">Online</th><th class="text-right">Offline</th><th class="text-right">Pendapatan</th></tr></thead>

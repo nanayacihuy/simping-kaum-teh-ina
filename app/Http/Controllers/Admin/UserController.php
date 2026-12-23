@@ -10,29 +10,43 @@ use Illuminate\Validation\Rule;
 /** Manajemen User — khusus Editor (role:editor di routes/web.php). */
 class UserController extends Controller
 {
+    /** Tampilkan daftar akun. */
     public function index()
     {
         return view('admin.users', ['users' => User::orderBy('role')->orderBy('name')->get()]);
     }
 
+    /** Simpan akun baru. */
     public function store(Request $request)
     {
-        $data = $request->validate($this->rules() + ['password' => ['required', 'confirmed', 'string', 'min:8']]);
+        $rules = $this->accountRules();
+        $rules['password'] = ['required', 'confirmed', 'string', 'min:8', 'regex:/[A-Z]/', 'regex:/[0-9]/', 'regex:/[^A-Za-z0-9]/'];
+        $data = $request->validate($rules, ['password.regex' => 'Kata sandi wajib mengandung huruf kapital, angka, dan simbol.']);
+
         User::create($data); // password di-hash otomatis oleh cast "hashed"
 
         return back()->with('success', 'Akun berhasil ditambahkan.');
     }
 
+    /** Perbarui akun. */
     public function update(Request $request, User $user)
     {
-        $data = $request->validate($this->rules($user) + ['password' => ['nullable', 'confirmed', 'string', 'min:8']]);
+        // Saat mengubah akun, password boleh dikosongkan
+        $rules = $this->accountRules($user);
+        $rules['password'] = ['nullable', 'confirmed', 'string', 'min:8', 'regex:/[A-Z]/', 'regex:/[0-9]/', 'regex:/[^A-Za-z0-9]/'];
+        $data = $request->validate($rules, ['password.regex' => 'Kata sandi wajib mengandung huruf kapital, angka, dan simbol.']);
 
-        if ($data['role'] !== $user->role && $user->is($request->user())) {
+        $isRoleChanged = $data['role'] !== $user->role;
+
+        // Dilarang mengubah role akun sendiri
+        if ($isRoleChanged && $user->is($request->user())) {
             return back()->withErrors(['role' => 'Role akun yang sedang dipakai tidak dapat diubah. Minta Editor lain untuk mengubahnya.']);
         }
-        if ($data['role'] !== $user->role && $this->isLastOfRole($user)) {
+        // Dilarang jika ini satu-satunya akun dengan role tersebut
+        if ($isRoleChanged && $this->isLastOfRole($user)) {
             return back()->withErrors(['role' => $this->lastOfRoleMessage($user)]);
         }
+        // Password kosong berarti password lama tetap dipakai
         if (empty($data['password'])) {
             unset($data['password']);
         }
@@ -41,6 +55,7 @@ class UserController extends Controller
         return back()->with('success', 'Akun berhasil diperbarui.');
     }
 
+    /** Hapus akun. */
     public function destroy(Request $request, User $user)
     {
         if ($user->is($request->user())) {
@@ -65,7 +80,8 @@ class UserController extends Controller
         return 'Minimal harus ada satu akun '.($user->role === 'admin' ? 'Admin' : 'Editor').'.';
     }
 
-    private function rules(?User $user = null): array
+    /** Aturan validasi akun (tanpa password). */
+    private function accountRules(?User $user = null): array
     {
         return [
             'name' => ['required', 'string', 'max:255'],

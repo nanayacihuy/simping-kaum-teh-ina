@@ -1,10 +1,11 @@
+{{-- Halaman login Admin / Editor. @csrf melindungi form. --}}
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="w-full overflow-x-hidden">
 <head>
     @include('partials.head')
     <title>Login Admin &amp; Editor — Simping Kaum Teh Ina</title>
 </head>
-<body class="flex min-h-screen items-center justify-center px-5 py-10 font-sans antialiased">
+<body class="w-full overflow-x-hidden flex min-h-screen items-center justify-center px-5 py-10 font-sans antialiased">
 <main class="w-full max-w-md">
     <a href="{{ route('beranda') }}" class="mx-auto flex w-fit items-center gap-3" aria-label="Kembali ke beranda">
         @include('partials.logo', ['size' => 'h-12 w-12'])

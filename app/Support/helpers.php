@@ -1,5 +1,7 @@
 <?php
 
+// Fungsi bantu yang bisa dipanggil di controller maupun Blade.
+
 use Illuminate\Support\Facades\Storage;
 
 if (! function_exists('media_path')) {
@@ -44,28 +46,40 @@ if (! function_exists('media_url')) {
     }
 }
 
+if (! function_exists('ini_size_to_kb')) {
+    /** Ubah ukuran dari php.ini (mis. "2M", "1G") menjadi KB. Kosong = tanpa batas. */
+    function ini_size_to_kb(string $size): int
+    {
+        $size = trim($size);
+        if ($size === '') {
+            return PHP_INT_MAX;
+        }
+
+        $number = (int) $size;
+        $unit = strtolower(substr($size, -1)); // huruf terakhir: g, m, atau k
+
+        if ($unit === 'g') {
+            return $number * 1024 * 1024;
+        }
+        if ($unit === 'm') {
+            return $number * 1024;
+        }
+        if ($unit === 'k') {
+            return $number;
+        }
+
+        return intdiv($number, 1024); // tanpa huruf berarti satuannya byte
+    }
+}
+
 if (! function_exists('upload_limit_kb')) {
-    /** Batas upload efektif (KB): terkecil antara aturan aplikasi (5 MB) dan php.ini. */
+    /** Batas upload (KB): nilai terkecil antara aturan aplikasi (5 MB) dan php.ini. */
     function upload_limit_kb(int $appLimitKb = 5120): int
     {
-        $toKb = static function (string $v): int {
-            $v = trim($v);
-            if ($v === '') {
-                return PHP_INT_MAX;
-            }
-            $n = (int) $v;
-            return match (strtolower(substr($v, -1))) {
-                'g' => $n * 1024 * 1024,
-                'm' => $n * 1024,
-                'k' => $n,
-                default => intdiv($n, 1024),
-            };
-        };
+        $uploadLimit = ini_size_to_kb((string) ini_get('upload_max_filesize'));
+        $postLimit = ini_size_to_kb((string) ini_get('post_max_size'));
 
-        $upload = $toKb((string) ini_get('upload_max_filesize'));
-        $post = $toKb((string) ini_get('post_max_size'));
-
-        return max(1, min($appLimitKb, $upload, $post));
+        return max(1, min($appLimitKb, $uploadLimit, $postLimit));
     }
 }
 
@@ -89,9 +103,14 @@ if (! function_exists('wa_display')) {
     /** Nomor WhatsApp untuk tampilan tanpa strip: 081284716441. */
     function wa_display(?object $site = null): string
     {
-        $n = wa_number();
+        $number = wa_number();
 
-        return str_starts_with($n, '62') ? '0'.substr($n, 2) : $n;
+        // Awalan 62 ditampilkan sebagai 0
+        if (str_starts_with($number, '62')) {
+            return '0'.substr($number, 2);
+        }
+
+        return $number;
     }
 }
 

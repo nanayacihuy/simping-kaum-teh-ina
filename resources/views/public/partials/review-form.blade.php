@@ -1,3 +1,4 @@
+{{-- Form review, dikirim ke MessageController@store. --}}
 <form id="form-review" method="POST" action="{{ route('pesan.store') }}" class="space-y-5" autocomplete="off">
     @csrf
     @if (session('pesan_terkirim'))
@@ -36,5 +37,5 @@
         <label class="mb-2 block text-sm font-semibold" for="f-message">{{ isset($withSubject) ? 'Pesan' : 'Review Anda' }}</label>
         <textarea id="f-message" name="message" rows="5" required maxlength="5000" class="w-full rounded-xl border border-[#E6DCCD] bg-cream px-4 py-3 text-sm outline-none focus:border-terra focus:ring-2 focus:ring-terra/15">{{ old('message') }}</textarea>
     </div>
-    <button type="submit" class="rounded-full bg-terra px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-[#a93d28]">{{ isset($withSubject) ? 'Kirim Pesan' : 'Kirim Review' }}</button>
+    <button type="submit" class="rounded-full bg-terra px-7 py-3.5 text-sm font-semibold text-white hover:bg-[#a93d28] transition duration-300 hover:-translate-y-1 hover:shadow-lg">{{ isset($withSubject) ? 'Kirim Pesan' : 'Kirim Review' }}</button>
 </form>

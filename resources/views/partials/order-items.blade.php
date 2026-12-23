@@ -51,12 +51,12 @@
                     const i = seq++;
                     const row = document.createElement('div');
                     row.setAttribute('data-row', '');
-                    row.className = 'grid grid-cols-[1fr_5.5rem] items-center gap-2 sm:grid-cols-[1fr_6rem_8rem_auto]';
+                    row.className = 'grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_8rem_auto]';
 
                     const select = document.createElement('select');
                     select.name = `items[${i}][product_id]`;
                     select.required = true;
-                    select.className = inputClass + ' col-span-2 sm:col-span-1';
+                    select.className = inputClass + ' col-span-3 min-w-0 sm:col-span-1';
                     select.setAttribute('aria-label', 'Varian produk');
                     const ph = new Option('Pilih varian', '');
                     select.add(ph);
@@ -71,7 +71,7 @@
 
                     const sub = document.createElement('span');
                     sub.setAttribute('data-sub', '');
-                    sub.className = 'text-right text-sm font-semibold';
+                    sub.className = 'whitespace-nowrap text-right text-sm font-semibold';
 
                     const remove = document.createElement('button');
                     remove.type = 'button'; remove.setAttribute('data-remove', '');

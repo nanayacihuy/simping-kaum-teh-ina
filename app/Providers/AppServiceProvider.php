@@ -11,12 +11,16 @@ class AppServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        // $site tersedia di SEMUA view (halaman, partial, layout) sehingga tidak ada "Undefined variable".
-        // Query dijalankan sekali per request.
+        // Membuat variabel $site tersedia di SEMUA view.
+        // $site disimpan agar database cukup dibaca sekali per request.
         $site = null;
 
         View::composer('*', function (ViewContract $view) use (&$site): void {
-            $site ??= Setting::first() ?? new Setting(['company_name' => 'Simping Kaum Teh Ina']);
+            if ($site === null) {
+                // Jika tabel pengaturan kosong, pakai nama bawaan
+                $site = Setting::first() ?? new Setting(['company_name' => 'Simping Kaum Teh Ina']);
+            }
+
             $view->with('site', $site);
         });
     }

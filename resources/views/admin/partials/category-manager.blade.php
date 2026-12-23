@@ -10,7 +10,7 @@
             <button class="a-btn" type="submit">+ Tambah</button>
         </form>
 
-        <div class="mt-5 overflow-x-auto">
+        <div class="mt-5 w-full overflow-x-auto">
             <table class="a-table">
                 <thead><tr><th>Nama</th><th>Artikel</th><th>Aksi</th></tr></thead>
                 <tbody>
@@ -19,7 +19,7 @@
                         <td><span class="font-semibold">{{ $category->name }}</span><span class="block text-[11px] text-warmgray">{{ $category->description }}</span></td>
                         <td>
                             @if ($category->posts_count)
-                                <a class="a-link" href="{{ route('admin.posts.index', ['kategori' => $category->id]) }}">{{ $category->posts_count }} artikel</a>
+                                <a class="a-link" href="{{ route('admin.posts.index', ['kategori' => $category->slug]) }}">{{ $category->posts_count }} artikel</a>
                             @else
                                 0
                             @endif

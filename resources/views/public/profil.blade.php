@@ -1,8 +1,9 @@
+{{-- Profil. Data dari PageController@profile. --}}
 @extends('layouts.public')
 @section('title', 'Profil')
 
 @section('content')
-    <section class="mx-auto max-w-4xl px-5 py-14 sm:py-20 lg:px-8">
+    <section class="muncul-scroll mx-auto max-w-4xl px-5 py-14 sm:py-20 lg:px-8">
         <div class="text-center">
             <span class="text-xs font-bold tracking-[0.2em] text-terra">PROFIL PERUSAHAAN</span>
             <h1 class="mt-4 font-display text-4xl font-semibold sm:text-5xl">{{ $profile?->history_title ?? 'Profil Simping Kaum Teh Ina' }}</h1>

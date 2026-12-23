@@ -1,3 +1,4 @@
+{{-- Isi satu artikel. Data dari PageController@article. --}}
 @extends('layouts.public')
 @section('title', $article->title)
 @section('description', $article->excerpt)

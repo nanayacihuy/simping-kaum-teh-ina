@@ -13,11 +13,11 @@ class UserSeeder extends Seeder
         $accounts = [
             [
                 'name' => 'Admin Simping Kaum', 'username' => 'adminsimping1903',
-                'email' => 'adminsimping1903@gmail.com', 'password' => 'adminsimping1903!!', 'role' => 'admin',
+                'email' => 'adminsimping1903@gmail.com', 'password' => 'Adminsimping1903!!', 'role' => 'admin',
             ],
             [
                 'name' => 'Editor Simping Kaum', 'username' => 'editorsimping1903',
-                'email' => 'editorsimping1903@gmail.com', 'password' => 'editorsimpingtehina1903!', 'role' => 'editor',
+                'email' => 'editorsimping1903@gmail.com', 'password' => 'Editorsimpingtehina1903!', 'role' => 'editor',
             ],
         ];
 

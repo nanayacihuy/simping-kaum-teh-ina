@@ -24,6 +24,7 @@ class XlsxWriter
         $zip = new ZipArchive();
         $zip->open($path, ZipArchive::OVERWRITE);
 
+        // File .xlsx sebenarnya adalah ZIP berisi beberapa file XML.
         $names = array_keys($sheets);
         $ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>';
         $wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>';
@@ -32,7 +33,7 @@ class XlsxWriter
         foreach ($names as $i => $name) {
             $n = $i + 1;
             $ct .= '<Override PartName="/xl/worksheets/sheet'.$n.'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
-            $wb .= '<sheet name="'.$this->esc($this->sheetName($name)).'" sheetId="'.$n.'" r:id="rId'.$n.'"/>';
+            $wb .= '<sheet name="'.$this->escapeXml($this->sheetName($name)).'" sheetId="'.$n.'" r:id="rId'.$n.'"/>';
             $rels .= '<Relationship Id="rId'.$n.'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'.$n.'.xml"/>';
             $zip->addFromString('xl/worksheets/sheet'.$n.'.xml', $this->sheetXml($sheets[$name]));
         }
@@ -48,6 +49,7 @@ class XlsxWriter
         return $path;
     }
 
+    /** Ubah baris data menjadi XML satu sheet. */
     private function sheetXml(array $rows): string
     {
         $maxCols = 1;
@@ -56,11 +58,11 @@ class XlsxWriter
             $cells = '';
             foreach (array_values($row) as $c => $cell) {
                 [$value, $style] = is_array($cell) ? [$cell[0], $cell[1] ?? null] : [$cell, null];
-                $ref = $this->col($c).($r + 1);
+                $ref = $this->columnLetter($c).($r + 1);
                 $s = $style && isset(self::STYLES[$style]) ? ' s="'.self::STYLES[$style].'"' : '';
                 $cells .= is_int($value) || is_float($value)
                     ? '<c r="'.$ref.'"'.$s.'><v>'.$value.'</v></c>'
-                    : '<c r="'.$ref.'"'.$s.' t="inlineStr"><is><t xml:space="preserve">'.$this->esc((string) $value).'</t></is></c>';
+                    : '<c r="'.$ref.'"'.$s.' t="inlineStr"><is><t xml:space="preserve">'.$this->escapeXml((string) $value).'</t></is></c>';
                 $maxCols = max($maxCols, $c + 1);
             }
             $body .= '<row r="'.($r + 1).'">'.$cells.'</row>';
@@ -71,6 +73,7 @@ class XlsxWriter
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'.$cols.'<sheetData>'.$body.'</sheetData></worksheet>';
     }
 
+    /** Daftar gaya: warna judul, huruf tebal, format Rupiah. */
     private function stylesXml(): string
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -89,7 +92,8 @@ class XlsxWriter
             .'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
     }
 
-    private function col(int $i): string
+    /** Nomor kolom menjadi huruf: 0 = A, 1 = B, 26 = AA. */
+    private function columnLetter(int $i): string
     {
         $s = '';
         for ($i++; $i > 0; $i = intdiv($i - 1, 26)) {
@@ -99,12 +103,14 @@ class XlsxWriter
         return $s;
     }
 
+    /** Nama sheet: buang karakter terlarang, maksimal 31 huruf. */
     private function sheetName(string $n): string
     {
         return mb_substr(preg_replace('/[\\\\\/\?\*\[\]:]/', ' ', $n), 0, 31);
     }
 
-    private function esc(string $v): string
+    /** Amankan teks agar valid di dalam XML. */
+    private function escapeXml(string $v): string
     {
         // buang karakter kontrol yang tidak valid di XML
         return htmlspecialchars(preg_replace('/[^\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}]/u', '', $v), ENT_XML1 | ENT_QUOTES, 'UTF-8');

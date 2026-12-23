@@ -1,3 +1,4 @@
+{{-- Kelola akun (UserController). --}}
 @extends('layouts.admin')
 @section('title', 'Manajemen User')
 
@@ -9,12 +10,12 @@
         <summary class="a-btn cursor-pointer">+ Tambah Akun</summary>
         <form class="a-card mt-4 grid gap-4 md:grid-cols-2" method="POST" action="{{ route('admin.users.store') }}" autocomplete="off">
             @csrf
-            @include('admin.partials.user-fields', ['u' => null, 'k' => 'new'])
+            @include('admin.partials.user-fields', ['account' => null, 'k' => 'new'])
             <div class="md:col-span-2"><button class="a-btn" type="submit">Simpan Akun</button></div>
         </form>
     </details>
 
-    <div class="a-card mt-6 overflow-x-auto">
+    <div class="a-card mt-6 w-full overflow-x-auto">
         <table class="a-table">
             <thead><tr><th>Nama</th><th>Username / Email</th><th>Role</th><th>Aksi</th></tr></thead>
             <tbody>
@@ -28,7 +29,7 @@
                             <summary class="a-link">Ubah</summary>
                             <form class="mt-3 grid gap-3" method="POST" action="{{ route('admin.users.update', $account) }}" autocomplete="off">
                                 @csrf @method('PUT')
-                                @include('admin.partials.user-fields', ['u' => $account, 'k' => $account->id])
+                                @include('admin.partials.user-fields', ['account' => $account, 'k' => $account->id])
                                 <button class="a-btn" type="submit">Simpan Perubahan</button>
                             </form>
                         </details>

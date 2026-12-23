@@ -1,3 +1,4 @@
+{{-- Kelola katalog (ProductController). --}}
 @extends('layouts.admin')
 @section('title', 'Katalog / Daftar Menu')
 

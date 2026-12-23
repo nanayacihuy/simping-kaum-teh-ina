@@ -18,6 +18,7 @@ class CheckUserRoles extends Command
     /** username bawaan => role yang seharusnya (lihat UserSeeder). */
     private const EXPECTED = ['adminsimping1903' => 'admin', 'editorsimping1903' => 'editor'];
 
+    /** Dijalankan lewat: php artisan users:check-roles */
     public function handle(): int
     {
         $rows = [];
@@ -26,7 +27,15 @@ class CheckUserRoles extends Command
         foreach (User::orderBy('id')->get() as $user) {
             $expected = self::EXPECTED[$user->username] ?? null;
             $valid = in_array($user->role, ['admin', 'editor'], true);
-            $status = ! $valid ? 'ROLE TIDAK DIKENAL' : (($expected && $expected !== $user->role) ? 'TERTUKAR (seharusnya '.$expected.')' : 'OK');
+            
+            if (! $valid) {
+                $status = 'ROLE TIDAK DIKENAL';
+            } elseif ($expected && $expected !== $user->role) {
+                $status = 'TERTUKAR (seharusnya '.$expected.')';
+            } else {
+                $status = 'OK';
+            }
+
             if ($status !== 'OK') {
                 $problems[] = [$user, $expected];
             }

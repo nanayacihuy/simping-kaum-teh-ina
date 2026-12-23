@@ -2,15 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasEncryptedRouteKey;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** Tabel orders: pesanan online dan offline. */
 class Order extends Model
 {
+    use HasEncryptedRouteKey;
+
     public const SOURCE_ONLINE = 'online';
     public const SOURCE_OFFLINE = 'offline';
     public const STATUS_DONE = 'selesai';
+    public const STATUS_CANCELLED = 'dibatalkan';
     public const PAID = 'sudah_dibayar';
 
     public const SOURCES = ['online' => 'Online', 'offline' => 'Offline'];
@@ -28,10 +33,12 @@ class Order extends Model
 
     public const PAYMENT_METHODS = ['tunai' => 'Tunai', 'transfer' => 'Transfer Bank', 'qris' => 'QRIS'];
 
+    // $guarded kosong = semua kolom boleh diisi; controller hanya mengirim data hasil validasi
     protected $guarded = [];
 
     protected $casts = ['ordered_at' => 'datetime', 'total' => 'decimal:2'];
 
+    // Relasi: satu pesanan punya banyak rincian produk
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
@@ -42,17 +49,22 @@ class Order extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    /** Hanya pesanan yang dihitung sebagai pendapatan: Selesai DAN Sudah Dibayar. */
+    /**
+     * Pesanan yang dihitung sebagai pemasukan: pembayaran "Sudah Dibayar" dan tidak dibatalkan.
+     * Pesanan "Belum Dibayar" tidak pernah dihitung. Berlaku sama untuk online & offline.
+     */
     public function scopeCounted($query)
     {
-        return $query->where('status', self::STATUS_DONE)->where('payment_status', self::PAID);
+        return $query->where('payment_status', self::PAID)->where('status', '!=', self::STATUS_CANCELLED);
     }
 
+    // Format angka menjadi "Rp 15.000"
     public static function rupiah(float|int|string|null $amount): string
     {
         return 'Rp '.number_format((float) $amount, 0, ',', '.');
     }
 
+    // Accessor di bawah mengubah nilai database menjadi teks / warna untuk tampilan
     public function getStatusLabelAttribute(): string
     {
         return self::STATUSES[$this->status] ?? $this->status;
@@ -93,14 +105,16 @@ class Order extends Model
     /** Nomor WhatsApp pelanggan format 62..., atau null bila kosong. */
     public function getWhatsappAttribute(): ?string
     {
-        $n = preg_replace('/\D+/', '', (string) $this->customer_phone);
-        if ($n === '') {
+        // Ambil angkanya saja
+        $number = preg_replace('/\D+/', '', (string) $this->customer_phone);
+        if ($number === '') {
             return null;
         }
-        if (str_starts_with($n, '0')) {
-            return '62'.substr($n, 1);
+        // Awalan 0 diganti kode negara 62
+        if (str_starts_with($number, '0')) {
+            return '62'.substr($number, 1);
         }
 
-        return $n;
+        return $number;
     }
 }

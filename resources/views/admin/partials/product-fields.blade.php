@@ -1,3 +1,4 @@
+{{-- Isian form produk (tambah dan ubah). $k = pembeda id HTML. --}}
 <div><label class="a-label" for="p-name-{{ $k }}">Nama Menu</label><input class="a-input" id="p-name-{{ $k }}" name="name" value="{{ $product?->name }}" required></div>
 <div><label class="a-label" for="p-badge-{{ $k }}">Label / Badge</label><input class="a-input" id="p-badge-{{ $k }}" name="badge" value="{{ $product?->badge }}"></div>
 <div>

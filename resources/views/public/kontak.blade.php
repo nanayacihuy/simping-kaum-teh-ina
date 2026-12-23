@@ -1,3 +1,4 @@
+{{-- Kontak, peta, dan form pesan. --}}
 @extends('layouts.public')
 @section('title', 'Kontak')
 
@@ -10,7 +11,7 @@
         $mapsUrl = config('site.maps_url');
         $mapsEmbed = 'https://maps.google.com/maps?q='.urlencode(config('site.maps_query')).'&hl=id&z=16&output=embed';
     @endphp
-    <section class="mx-auto max-w-6xl px-5 py-14 sm:py-20 lg:px-8">
+    <section class="muncul-scroll mx-auto max-w-6xl px-5 py-14 sm:py-20 lg:px-8">
         <div class="mx-auto max-w-3xl text-center">
             <span class="text-xs font-bold tracking-[0.2em] text-terra">KONTAK</span>
             <h1 class="mt-4 font-display text-4xl font-semibold sm:text-5xl">Hubungi Kami</h1>
@@ -37,7 +38,7 @@
                 </div>
 
                 <div class="mt-5">
-                    <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-lg bg-terra px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#a93d28]">Hubungi Sekarang</a>
+                    <a href="{{ $waUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex rounded-lg bg-terra px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#a93d28] transition duration-300 hover:-translate-y-1 hover:shadow-lg">Hubungi Sekarang</a>
                     <a href="{{ site_value($site, 'instagram') }}" target="_blank" rel="noopener noreferrer" class="ml-2 inline-flex rounded-lg border border-terra px-5 py-2.5 text-xs font-semibold text-terra transition hover:bg-terra hover:text-white">Instagram</a>
                 </div>
             </div>
@@ -49,7 +50,5 @@
             </div>
         </div>
 
-        {{-- Pemesanan Online --}}
-        <div class="mt-8">@include('public.partials.order-form')</div>
     </section>
 @endsection

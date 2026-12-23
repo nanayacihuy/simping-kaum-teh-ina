@@ -1,3 +1,4 @@
+{{-- Daftar review (ReviewController). --}}
 @extends('layouts.admin')
 @section('title', 'Review')
 
@@ -5,7 +6,7 @@
     <h1 class="font-display text-3xl font-semibold">Review</h1>
     <p class="mt-2 text-sm text-warmgray">Review dan pesan dari form website (Beranda &amp; Kontak).</p>
 
-    <div class="a-card mt-6 overflow-x-auto">
+    <div class="a-card mt-6 w-full overflow-x-auto">
         <table class="a-table">
             <thead><tr><th>Pengunjung</th><th>Perihal</th><th>Isi</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead>
             <tbody>

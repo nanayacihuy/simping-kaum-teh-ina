@@ -1,3 +1,4 @@
+{{-- Isian form artikel. $k = pembeda id HTML. --}}
 <div class="md:col-span-2"><label class="a-label" for="a-title-{{ $k }}">Judul</label><input class="a-input" id="a-title-{{ $k }}" name="title" value="{{ $post?->title }}" required></div>
 <div><label class="a-label" for="a-slug-{{ $k }}">Slug URL (opsional)</label><input class="a-input" id="a-slug-{{ $k }}" name="slug" value="{{ $post?->slug }}" placeholder="otomatis dari judul"></div>
 <div>

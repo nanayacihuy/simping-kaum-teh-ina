@@ -1,3 +1,4 @@
+{{-- Daftar pesanan dan filter (OrderController@index). --}}
 @extends('layouts.admin')
 @section('title', 'Pemesanan')
 
@@ -5,10 +6,24 @@
     <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
             <h1 class="font-display text-3xl font-semibold">Pemesanan</h1>
-            <p class="mt-2 text-sm text-warmgray">Pesanan online (dari halaman Kontak) dan offline (dicatat manual) dalam satu daftar.</p>
+            <p class="mt-2 text-sm text-warmgray">Pesanan offline (pembelian langsung) dan online (pesanan WhatsApp) dicatat manual oleh admin dalam satu daftar.</p>
         </div>
-        <a href="{{ route('admin.orders.create') }}" class="a-btn">+ Tambah Pesanan Offline</a>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('admin.orders.create.offline') }}" class="a-btn">+ Tambah Pesanan Offline</a>
+            <a href="{{ route('admin.orders.create.online') }}" class="a-btn">+ Tambah Pesanan Online</a>
+        </div>
     </div>
+
+    {{-- Total pemasukan otomatis: hanya pesanan Sudah Dibayar & tidak dibatalkan; mengikuti filter di bawah. --}}
+    <div class="mt-6 grid gap-4 sm:grid-cols-3">
+        <div class="a-card"><span class="text-xs font-medium text-warmgray">Pemasukan Online</span><p class="mt-2 text-2xl font-bold">{{ \App\Models\Order::rupiah($income['online']) }}</p><p class="mt-1 text-[11px] text-warmgray">{{ $income['online_count'] }} pesanan dibayar</p></div>
+        <div class="a-card"><span class="text-xs font-medium text-warmgray">Pemasukan Offline</span><p class="mt-2 text-2xl font-bold">{{ \App\Models\Order::rupiah($income['offline']) }}</p><p class="mt-1 text-[11px] text-warmgray">{{ $income['offline_count'] }} pesanan dibayar</p></div>
+        <div class="a-card"><span class="text-xs font-medium text-warmgray">Total Pemasukan</span><p class="mt-2 text-2xl font-bold text-terra">{{ \App\Models\Order::rupiah($income['total']) }}</p><p class="mt-1 text-[11px] text-warmgray">{{ $income['online_count'] + $income['offline_count'] }} pesanan dibayar</p></div>
+    </div>
+    <p class="mt-2 text-[11px] leading-5 text-warmgray">
+        Pemasukan hanya dari pesanan berstatus <strong>Sudah Dibayar</strong> (pesanan dibatalkan tidak dihitung){{ collect($filters)->filter()->isNotEmpty() ? ', sesuai filter yang dipilih' : '' }}.
+        @if ($income['pending_count'] > 0)Belum dihitung karena belum dibayar: {{ $income['pending_count'] }} pesanan ({{ \App\Models\Order::rupiah($income['pending_amount']) }}).@endif
+    </p>
 
     <form method="GET" action="{{ route('admin.orders.index') }}" class="a-card mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
         <div class="xl:col-span-2">
@@ -50,7 +65,7 @@
         </div>
     </form>
 
-    <div class="a-card mt-6 overflow-x-auto">
+    <div class="a-card mt-6 w-full overflow-x-auto">
         <table class="a-table">
             <thead><tr><th>No. Pesanan</th><th>Pelanggan</th><th>Tanggal</th><th>Sumber</th><th>Total</th><th>Pembayaran</th><th>Status</th><th>Aksi</th></tr></thead>
             <tbody>
